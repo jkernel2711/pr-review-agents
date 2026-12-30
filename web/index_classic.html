@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR Review Agents</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%2334d399' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f7fb;--fg:#0f1222;--mut:#646b80;--line:#e3e6ef;--line2:#d5d9e6;--card:#ffffff;--soft:#f3f4f9;
+  --acc:#5b5bf0;--acc2:#8b5cf6;--accbg:#eef0ff;
+  --ok:#0f9f6e;--okbg:#e8f8f1;--bad:#e0383e;--badbg:#fdeeee;--warn:#c27606;--warnbg:#fff6e6;--info:#2f6fe4;--infobg:#ebf2ff;--ai:#7a4ef0;--aibg:#f2edff;
+  --add:#e6ffec;--addt:#116329;--del:#ffebe9;--delt:#82071e;
+  --shadow:0 1px 2px rgba(16,20,40,.04),0 4px 16px rgba(16,20,40,.05);--shadow2:0 2px 4px rgba(16,20,40,.05),0 12px 32px rgba(16,20,40,.08);
+  --glow:radial-gradient(1200px 380px at 50% -120px,rgba(91,91,240,.16),transparent 70%);
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;--r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0b12;--fg:#e9ebf5;--mut:#8d93a8;--line:#1e2130;--line2:#2a2e40;--card:#11131d;--soft:#171a27;
+  --acc:#7c7cff;--acc2:#a78bfa;--accbg:#1a1b3a;
+  --ok:#34d399;--okbg:#0c2a20;--bad:#f87171;--badbg:#2c1214;--warn:#fbbf24;--warnbg:#2a210c;--info:#60a5fa;--infobg:#0f1d33;--ai:#b39cff;--aibg:#1c1636;
+  --add:#0f2a18;--addt:#7ee2a0;--del:#2d1215;--delt:#ffa198;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);--shadow2:0 2px 4px rgba(0,0,0,.3),0 14px 36px rgba(0,0,0,.4);
+  --glow:radial-gradient(1200px 420px at 50% -140px,rgba(124,124,255,.22),transparent 70%)}}
+:root[data-theme="dark"]{
+  --bg:#0a0b12;--fg:#e9ebf5;--mut:#8d93a8;--line:#1e2130;--line2:#2a2e40;--card:#11131d;--soft:#171a27;
+  --acc:#7c7cff;--acc2:#a78bfa;--accbg:#1a1b3a;
+  --ok:#34d399;--okbg:#0c2a20;--bad:#f87171;--badbg:#2c1214;--warn:#fbbf24;--warnbg:#2a210c;--info:#60a5fa;--infobg:#0f1d33;--ai:#b39cff;--aibg:#1c1636;
+  --add:#0f2a18;--addt:#7ee2a0;--del:#2d1215;--delt:#ffa198;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);--shadow2:0 2px 4px rgba(0,0,0,.3),0 14px 36px rgba(0,0,0,.4);
+  --glow:radial-gradient(1200px 420px at 50% -140px,rgba(124,124,255,.22),transparent 70%)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);background-image:var(--glow);background-repeat:no-repeat;color:var(--fg);font:15px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit}
+::selection{background:var(--accbg);color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+code,pre,.mono{font-family:var(--mono);font-size:13px}
+code{background:var(--soft);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+pre code{background:none;border:0;padding:0}
+h1{font-size:30px;line-height:1.18;letter-spacing:-.025em;font-weight:700}
+h2{font-size:12px;font-weight:650;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin:40px 0 14px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+h3{font-size:16.5px;font-weight:650;line-height:1.35;letter-spacing:-.01em}
+.mut{color:var(--mut)}.small{font-size:13px}.sp{flex:1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);position:sticky;top:0;z-index:5}
+.hd{max-width:820px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:26px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;letter-spacing:-.015em;font-size:15.5px}
+.logo i{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 40%,transparent)}
+.logo i::after{content:"";width:10px;height:5.5px;border-left:2.6px solid #fff;border-bottom:2.6px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+nav{display:flex;gap:4px}
+nav a{text-decoration:none;color:var(--mut);font-size:14px;font-weight:500;padding:6px 12px;border-radius:8px;border:1px solid transparent;transition:background .15s,color .15s}
+nav a:hover{color:var(--fg);background:var(--soft)}
+nav a.on{color:var(--fg);background:var(--card);box-shadow:var(--shadow);border-color:var(--line)}
+.status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:8px;text-decoration:none;padding:5px 11px;border:1px solid var(--line);border-radius:99px;background:var(--card);transition:border-color .15s}
+.status:hover{border-color:var(--line2);color:var(--fg)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}.dot.warn{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}.dot.bad{background:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 22%,transparent)}
+main{max-width:820px;margin:0 auto;padding:52px 20px 80px}
+footer{max-width:820px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:12.5px;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--card);padding:8px 15px;border-radius:10px;font-size:14px;font-weight:550;text-decoration:none;transition:transform .12s,box-shadow .15s,border-color .15s;box-shadow:0 1px 1px rgba(16,20,40,.04)}
+.btn:hover{border-color:var(--mut);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+.btn.primary:hover{box-shadow:0 8px 24px color-mix(in srgb,var(--acc) 45%,transparent)}
+.btn.lg{padding:11px 22px;font-size:15px;border-radius:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.sm{padding:4px 10px;font-size:13px;border-radius:8px}
+.in{width:100%;border:1px solid var(--line2);background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+.in:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+select.in{padding:8px 10px;font-size:14px;width:auto;border-radius:10px}
+.searchbox{border-radius:16px;background:var(--card);border:1px solid var(--line2);box-shadow:var(--shadow2);padding:6px;display:flex;gap:6px;align-items:center;transition:border-color .15s,box-shadow .15s}
+.searchbox:focus-within{border-color:var(--acc);box-shadow:var(--shadow2),0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}
+.searchbox .ico{padding-left:12px;color:var(--mut);display:grid;place-items:center}
+.searchbox .in{border:0;box-shadow:none;background:transparent;padding:11px 8px;font-size:15.5px;min-width:0}
+.searchbox .in:focus{box-shadow:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;padding:3px;background:var(--soft);gap:2px}
+.seg button{border:0;background:transparent;padding:6px 13px;font-size:13.5px;font-weight:500;color:var(--mut);border-radius:8px;transition:background .15s,color .15s}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--mut);cursor:pointer}
+.check input{accent-color:var(--acc);width:15px;height:15px}
+.link{background:none;border:0;color:var(--mut);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--fg)}
+.tag{display:inline-flex;align-items:center;gap:4px;line-height:22px;vertical-align:middle;font-size:12px;font-weight:550;padding:0 9px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap;border:1px solid var(--line)}
+.tag.ok{background:var(--okbg);color:var(--ok);border-color:transparent}.tag.bad{background:var(--badbg);color:var(--bad);border-color:transparent}.tag.warn{background:var(--warnbg);color:var(--warn);border-color:transparent}.tag.info{background:var(--infobg);color:var(--info);border-color:transparent}.tag.ai{background:var(--aibg);color:var(--ai);border-color:transparent}
+.box{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.err{color:var(--bad);font-size:14px;margin-top:10px;text-align:center}
+.errbox{border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);background:var(--badbg);color:var(--bad);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px}
+.note{border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);background:var(--warnbg);padding:11px 15px;border-radius:12px;margin:14px 0;font-size:14px}
+details>summary{cursor:pointer;color:var(--mut);font-size:14px;font-weight:500;list-style:none;user-select:none;display:flex;align-items:center;gap:6px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:6px;height:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin:0 4px 0 2px;flex:none}
+details[open]>summary::before{transform:rotate(45deg)}
+details>summary:hover{color:var(--fg)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--acc) 25%,transparent);border-top-color:var(--acc);animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade{animation:fade .3s cubic-bezier(.2,.7,.3,1)}@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.hero{text-align:center;padding-top:8px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--acc);background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);padding:4px 12px;border-radius:99px;margin-bottom:18px}
+.hero h1{font-size:44px;letter-spacing:-.035em;line-height:1.08}
+.hero h1 em{font-style:normal;background:linear-gradient(120deg,var(--acc),var(--acc2) 60%,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);margin:14px auto 0;font-size:16.5px;max-width:580px}
+.flow{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:22px;font-size:12.5px;color:var(--mut)}
+.flow span{border:1px solid var(--line);border-radius:99px;padding:3px 11px;background:var(--card);font-weight:500}
+.flow b{font-weight:400;opacity:.45}
+.ask{margin-top:36px}
+.detect{margin-top:12px}
+.pick{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;margin-top:10px;box-shadow:var(--shadow)}
+.pick .o{display:flex;gap:12px;align-items:baseline;padding:11px 15px;cursor:pointer;border-top:1px solid var(--line);transition:background .12s}
+.pick .o:first-child{border-top:0}
+.pick .o:hover{background:var(--soft)}
+.pick .o:has(input:checked){background:var(--accbg)}
+.pick .o input{accent-color:var(--acc)}
+.pick .o b{font-weight:550}
+.pick .o .mut{font-size:13px}
+.pick.scroll{max-height:280px;overflow-y:auto}
+.go{margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+#advbox{justify-content:center}
+.demos{margin-top:26px;font-size:13.5px;color:var(--mut);text-align:center}
+.demos button{background:var(--card);border:1px solid var(--line);color:var(--fg);margin:6px 3px 0;font-size:13px;padding:4px 12px;border-radius:99px;transition:border-color .15s,color .15s}
+.demos button:hover{border-color:var(--acc);color:var(--acc)}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow2)}
+.card .n{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--accbg);color:var(--acc);margin-bottom:12px}
+.card .t{font-weight:650}
+.card .s{font-size:13.5px;color:var(--mut);margin-top:4px}
+.prog{height:4px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:18px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:4px;transition:width .6s cubic-bezier(.2,.7,.3,1)}
+.checklist{border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-top:14px;overflow:hidden;box-shadow:var(--shadow)}
+.ci{display:grid;grid-template-columns:26px 1fr auto;gap:14px;padding:15px 18px;border-top:1px solid var(--line);align-items:start;position:relative;transition:background .2s}
+.ci:first-child{border-top:0}
+.ci .ic{width:22px;height:22px;margin-top:1px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--card);transition:all .2s}
+.ci.run .ic{border-color:transparent;background:var(--accbg)}
+.ci.ok .ic{background:var(--ok);border-color:var(--ok);color:#fff}
+.ci.fail .ic{background:var(--bad);border-color:var(--bad);color:#fff}
+.ci .t{font-weight:600}
+.ci .d{font-size:13.5px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.ci.wait .t{color:var(--mut);font-weight:500}
+.ci .r{font-size:12.5px;color:var(--mut);white-space:nowrap;font-weight:500}
+.ci.run{background:linear-gradient(90deg,var(--accbg),transparent 70%)}
+.ci.run::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--acc),var(--acc2))}
+div.ai{margin-top:14px;border:1px solid color-mix(in srgb,var(--ai) 30%,var(--line));border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:var(--shadow)}
+.ai .top{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut);background:var(--soft)}
+.ai pre{padding:14px 16px;max-height:220px;overflow:auto;white-space:pre-wrap;font-size:12.5px;line-height:1.65}
+.ai .th{color:var(--mut);font-style:italic}
+.cur{display:inline-block;width:7px;height:14px;background:var(--acc);vertical-align:-2px;animation:blink 1s steps(2) infinite;border-radius:1px}@keyframes blink{50%{opacity:0}}
+.bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;max-width:260px}.bar i{display:block;height:100%;background:var(--acc);transition:width .6s}
+.log{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:380px;overflow:auto}
+.log div{display:grid;grid-template-columns:78px 1fr auto;gap:10px;padding:7px 14px;border-top:1px solid var(--line);font-size:13px}
+.log div:first-child{border-top:0}
+.log .w{color:var(--acc);font-size:12px;font-weight:600}.log .ms{color:var(--mut);font-size:12px;font-family:var(--mono)}
+.log .bad{color:var(--bad)}
+.verdict{display:flex;gap:18px;align-items:center;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow2)}
+.verdict .v{width:56px;height:56px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800}
+.verdict h1{font-size:26px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.facts div{font-size:12.5px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.facts b{display:block;font-size:21px;color:var(--fg);font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.modal .facts div{box-shadow:none;background:var(--soft)}
+.finding{border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:var(--r);background:var(--card);padding:20px;margin-bottom:12px;box-shadow:var(--shadow)}
+.finding.s-ok{border-left-color:var(--ok)}.finding.s-info{border-left-color:var(--info)}.finding.s-bad{border-left-color:var(--bad)}.finding.s-warn{border-left-color:var(--warn)}
+.finding .where{font-family:var(--mono);font-size:12.5px;color:var(--mut);margin-top:3px}
+.finding p{margin-top:10px;font-size:14.5px}
+.finding .why{margin-top:12px;font-size:13px;color:var(--mut)}
+.diff{border:1px solid var(--line);border-radius:10px;overflow:auto;margin:12px 0 6px;max-height:420px;background:var(--card)}
+.diff div{white-space:pre;padding:0 14px;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+.diff .a{background:var(--add);color:var(--addt)}.diff .d{background:var(--del);color:var(--delt)}.diff .h{color:var(--info);background:var(--soft)}.diff .m{color:var(--mut)}
+pre.raw{border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:14px;white-space:pre-wrap;overflow:auto;max-height:480px;margin-top:10px}
+.more{margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);padding:0 18px}
+.more details{border-top:1px solid var(--line);padding:15px 0}
+.more details:first-child{border-top:0}
+.more details>div{margin-top:12px}
+.checks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.list{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:var(--shadow)}
+.list a,.list .li{display:grid;grid-template-columns:24px 1fr auto;gap:14px;align-items:center;padding:13px 18px;border-top:1px solid var(--line);text-decoration:none;transition:background .12s}
+.list a:first-child,.list .li:first-child{border-top:0}
+.list a:hover{background:var(--soft)}
+.list .t{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .s{font-size:13px;color:var(--mut)}
+.list .k{font-size:12.5px;color:var(--mut);white-space:nowrap;text-align:right;font-family:var(--mono)}
+.sym{font-size:14px;text-align:center;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;font-weight:650;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.field{display:block;margin-bottom:16px}
+.field>span{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.field small{display:block;color:var(--mut);font-size:12.5px;margin-top:5px}
+.modal{position:fixed;inset:0;background:rgba(8,10,20,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:20;animation:fade .15s}
+.modal .box{width:min(580px,100%);max-height:86vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35);border-radius:18px;padding:24px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,10px);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:30;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow2)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:640px){
+  .hd{gap:10px;padding:10px 16px}nav a{font-size:13.5px;padding:6px 8px}.status .lbl{display:none}.logo span{display:none}
+  main{padding:30px 16px 60px}.hero h1{font-size:31px}.cards{grid-template-columns:1fr}
+  .searchbox{flex-wrap:wrap}.searchbox .ico{display:none}.searchbox .btn{width:100%}
+  .list a,.list .li{grid-template-columns:20px 1fr}.list .k{display:none}
+  .log div{grid-template-columns:64px 1fr}.log .ms{display:none}
+  .verdict{padding:16px;gap:14px}.verdict h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <a class="logo" href="#home"><i></i><span>PR Review Agents</span></a>
+  <nav id="nav"><a href="#home" data-p="home">Review</a><a href="#history" data-p="history">History</a><a href="#bench" data-p="bench">Benchmark</a><a href="#settings" data-p="settings">Gemma</a></nav>
+  <span class="sp"></span>
+  <a class="status" id="status" href="#settings" title="Model & settings"><span class="dot"></span><span class="lbl">…</span></a>
+</div></header>
+<main id="view"></main>
+<footer>Runs on Gemma through Ollama on this computer · no API keys · $0</footer>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (p, body) => { const r = await fetch(p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; };
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const fmtS = s => s == null ? "–" : s < 60 ? Math.round(s) + "s" : Math.floor(s / 60) + "m " + String(Math.round(s % 60)).padStart(2, "0") + "s";
+const fmtN = n => n == null ? "–" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
+const mb = b => b == null ? "?" : b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
+let tT; const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("show"), 2500); };
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem("pra4:" + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("pra4:" + k, JSON.stringify(v)); } catch {} } };
+let CFG = null, SUITE = null;
+function diffHtml(d) {
+  if (!d) return "";
+  return '<div class="diff">' + d.replace(/\n$/, "").split("\n").map(l => {
+    const c = l.startsWith("+++") || l.startsWith("---") ? "m" : l[0] === "+" ? "a" : l[0] === "-" ? "d" : l.startsWith("@@") ? "h" : "";
+    return `<div class="${c}">${esc(l) || " "}</div>`; }).join("") + "</div>";
+}
+function modal(html) { const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div class="box">${html}</div>`; document.body.append(m); return m; }
+const ENGINES = {heuristic: "rules", local: "gemma", qwen: "gemma"}; // old names in saved runs
+const aiName = m => /gemma/i.test(m || "") ? "Gemma" : /qwen/i.test(m || "") ? "Qwen" : "the model"; // saved runs keep the name of the model that made them
+const AI_BY = {gemma: "Gemma", qwen: "Qwen", local: "local model"};
+const engineTag = (e, m) => (ENGINES[e] || e) === "gemma" ? `<span class="tag ai">${esc(m || "gemma")}</span>` : `<span class="tag">rules</span>`;
+const NAMES = {scout: "Scout", reviewer: "Reviewer", patcher: "Patcher", verifier: "Verifier", gate: "Gate"};
+function who(s) {
+  if (s.agent === "patcher") return "patcher";
+  if (s.agent === "verifier") return "verifier";
+  if (s.agent === "reviewer") return s.stage === "scout" || (s.kind === "tool" && s.name === "analyze") ? "scout" : "reviewer";
+  return "gate";
+}
+function say(s) {
+  const a = s.args || {}, r = String(s.result ?? "");
+  if (s.kind === "tool") {
+    if (s.name === "reset") return null;
+    if (s.name === "run_tests") { const p = r.match(/"passed": (\d+)/), f = r.match(/"failed": (\d+)/); return /"ran": false/.test(r) ? "No runnable tests" : p ? `Tests: ${p[1]} passed, ${f ? f[1] : 0} failed` : "Ran tests"; }
+    const m = { list_changed_files: "Listing changed files", get_diff: "Reading the diff" + (a.path ? ` of ${a.path}` : ""), read_file: `Reading ${a.path}${a.start ? ` ${a.start}–${a.end ?? ""}` : ""}`,
+      analyze: `Scanning ${a.path}`, search_code: `Searching “${a.pattern}”`, apply_patch: "Applying fix", static_check: "Compiling and re-checking", merge_patches: "Combining fixes" };
+    return s.ok ? (m[s.name] || s.name) : `${s.name} failed: ${r.slice(0, 90)}`;
+  }
+  if (s.kind === "llm") return s.ok ? `${aiName(a.model)}: read ${fmtN(a.prompt_tokens)} tokens, wrote ${fmtN(a.out_tokens)}` : `Model error: ${r.slice(0, 90)}`;
+  if (s.kind === "finding") return `Found: ${s.result} (line ${a.line})`;
+  if (s.kind === "patch") return s.ok ? `Fix #${s.meta.attempt}${AI_BY[a.by] ? ` (${AI_BY[a.by]})` : ""}: ${s.reasoning.slice(0, 110)}` : s.reasoning;
+  if (s.kind === "verdict") {
+    if (s.name === "combined") return (s.ok ? "All fixes together: " : "Fixes conflict: ") + s.reasoning;
+    return {VERIFIED: "Proven: a failing test now passes", SAFE: "Safe: nothing breaks", REJECTED: "Rejected: " + s.reasoning.slice(0, 120)}[s.name] || s.name;
+  }
+  if (s.kind === "thought" || s.kind === "decision") return s.reasoning.slice(0, 160);
+  return null;
+}
+
+async function refreshConfig() {
+  try { CFG = await api("/api/config"); } catch { CFG = null; }
+  const o = CFG?.ollama;
+  const [d, t] = !o ? ["bad", "server offline"] : !o.server ? ["bad", "Ollama off"] : !o.ready ? ["warn", "no Gemma model"] : [o.loaded ? "ok" : "warn", o.model];
+  $("#status").innerHTML = `<span class="dot ${d}"></span><span class="lbl">${esc(t)} · $0</span>`;
+}
+
+/* ---------- home ---------- */
+async function viewHome() {
+  const st = LS.get("home", {engine: "gemma", deps: false, scope: true, gate: true, retry: true});
+  st.engine = ENGINES[st.engine] || st.engine;
+  const ready = CFG?.ollama?.ready; if (!ready) st.engine = "rules";
+  try { SUITE = SUITE || (await api("/api/bench")).suite; } catch { SUITE = []; }
+  $("#view").innerHTML = `<div class="fade">
+    <div class="hero"><div class="eyebrow"><span class="dot ok"></span>Local Gemma · private · $0</div>
+      <h1>Review any PR.<br><em>Ship only proven fixes.</em></h1>
+      <p>Paste a GitHub link or a local repo. Gemma finds the bugs and writes fixes, and your own tests check every fix before you see it.</p>
+      <div class="flow"><span>Run tests</span><b>→</b><span>Scan</span><b>→</b><span>Gemma review</span><b>→</b><span>Fix</span><b>→</b><span>Re-test</span><b>→</b><span>Verdict</span></div></div>
+    <div class="ask">
+      <div class="searchbox"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><input id="q" class="in" autocomplete="off" spellcheck="false" placeholder="github.com/owner/repo/pull/123   or   C:\\code\\my-app" value="${esc(st.q || "")}"><button class="btn primary lg" id="go">Review</button></div>
+      <div class="detect" id="under"></div>
+      <div class="go">
+        <div class="seg" id="engine"><button data-e="gemma" ${ready ? "" : "disabled title='Start Ollama to use Gemma'"}>✦ Gemma + rules</button><button data-e="rules">Rules only · instant</button></div>
+        <details id="adv"><summary>Options</summary></details>
+      </div>
+      <div id="advbox" style="display:none;margin-top:12px" class="row">
+        <label class="check"><input type="checkbox" id="o-scope" ${st.scope ? "checked" : ""}> Only changed lines</label>
+        <label class="check"><input type="checkbox" id="o-gate" ${st.gate ? "checked" : ""}> Test every fix</label>
+        <label class="check"><input type="checkbox" id="o-retry" ${st.retry ? "checked" : ""}> Retry rejected fixes</label>
+      </div>
+      <div class="err" id="err"></div>
+      <div class="demos">No repo handy? Try a demo PR:<br>
+        <button data-demo="12">logic bug</button><button data-demo="6">two bugs</button><button data-demo="10">loop bug</button><button data-demo="14">clean change</button><button id="more">all 14…</button></div>
+    </div>
+    <h2>How it works</h2>
+    <div class="cards">
+      <div class="card"><div class="n">1</div><div class="t">Tests run first</div><div class="s">A baseline. Failing tests are clues, and passing tests must stay passing.</div></div>
+      <div class="card"><div class="n">2</div><div class="t">Rules scan, then Gemma reads the diff</div><div class="s">10 instant bug detectors, then Gemma hunts logic bugs. Every claim must quote the exact line.</div></div>
+      <div class="card"><div class="n">3</div><div class="t">Fixes are written and re-tested</div><div class="s">Applied, compiled and run against every test. A rejected fix is retried with the reason.</div></div>
+      <div class="card"><div class="n">4</div><div class="t">Only proven claims are reported</div><div class="s">An AI guess counts only if its fix turns a failing test green. Everything else is held for you.</div></div>
+    </div></div>`;
+  $("#adv").ontoggle = e => { $("#advbox").style.display = e.target.open ? "flex" : "none"; };
+  const q = $("#q"), under = $("#under");
+  let target = null, timer = null;
+  const setEngine = e => { st.engine = e; $$("#engine button").forEach(b => b.classList.toggle("on", b.dataset.e === e)); };
+  setEngine(st.engine);
+  $("#engine").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) setEngine(b.dataset.e); };
+  const radio = (name, items) => `<div class="pick ${items.length > 5 ? "scroll" : ""}">${items.map(it => `<label class="o"><input type="radio" name="${name}" value="${esc(it.v)}" ${it.on ? "checked" : ""}><div><b>${it.t}</b> <span class="mut">${it.s || ""}</span></div></label>`).join("")}</div>`;
+  const showDemo = n => {
+    const p = SUITE.find(x => x.n === n); if (!p) return;
+    target = {type: "demo", p}; q.value = `demo #${p.n}: ${p.title}`;
+    under.innerHTML = `<div class="small mut">Demo repo <b style="color:var(--fg)">${esc(p.repo)}</b> · ${p.expected.length ? `${p.expected.length} planted bug${p.expected.length > 1 ? "s" : ""}` : "no bugs: the right answer is silence"}</div>`;
+  };
+  const detect = async () => {
+    const v = q.value.trim(); st.q = v; LS.set("home", st);
+    if (!v) { target = null; under.innerHTML = ""; return; }
+    if (/^demo #\d+/.test(v)) return showDemo(+v.match(/\d+/)[0]);
+    if (/github\.com\//i.test(v)) return detectGithub(v);
+    if (/^([a-z]:[\\/]|\\\\|\/|~)/i.test(v)) return detectLocal(v);
+    target = null; under.innerHTML = `<div class="small mut">That doesn't look like a GitHub link or a folder path.</div>`;
+  };
+  const detectLocal = async path => {
+    under.innerHTML = `<div class="small mut row"><span class="spin"></span> Looking for a git repo…</div>`;
+    try {
+      const b = await api("/api/branches?repo=" + encodeURIComponent(path)); if (b.error) throw new Error(b.error);
+      const base = b.branches.find(n => n === "main" || n === "master") || b.branches[0];
+      target = {type: "local", path, mode: b.dirty ? "working" : "branches", base, head: b.current};
+      const o = sel => b.branches.map(n => `<option ${n === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
+      under.innerHTML = radio("mode", [
+        {v: "working", on: target.mode === "working", t: "My uncommitted changes", s: b.dirty ? "you have unsaved edits" : "none right now"},
+        {v: "branches", on: target.mode === "branches", t: "Compare branches", s: `<select class="in" id="lh">${o(b.current)}</select> into <select class="in" id="lb">${o(base)}</select>`}]);
+      $$("input[name=mode]", under).forEach(r => r.onchange = () => target.mode = r.value);
+      const toBr = () => { target.mode = "branches"; $("input[value=branches]", under).checked = true; };
+      $("#lb").onchange = e => { target.base = e.target.value; toBr(); };
+      $("#lh").onchange = e => { target.head = e.target.value; toBr(); };
+    } catch (e) { target = null; under.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  const detectGithub = async url => {
+    under.innerHTML = `<div class="small mut row"><span class="spin"></span> Checking GitHub…</div>`;
+    try {
+      const g = await api("/api/github?url=" + encodeURIComponent(url));
+      target = {type: "github", url, pr: undefined};
+      let pick = "";
+      if (g.kind === "repo") {
+        target.pr = g.prs[0]?.number || 0;
+        pick = radio("pr", [{v: 0, on: target.pr === 0, t: "Latest commit", s: g.default_branch || ""}, ...g.prs.map(p => ({v: p.number, on: target.pr === p.number, t: `#${p.number} ${esc(p.title)}`, s: (p.author ? "@" + esc(p.author) : "") + (p.draft ? " · draft" : "")}))]);
+      } else if (g.kind === "branch") pick = `<div class="small mut" style="margin-top:6px">Branch <b style="color:var(--fg)">${esc(g.branch)}</b> against the default branch.</div>`;
+      else if (g.kind === "pull") { const p = g.pr || {}; pick = `<div class="small mut" style="margin-top:6px">PR #${g.number}${p.title ? `: <b style="color:var(--fg)">${esc(p.title)}</b>` : ""}${p.files != null ? ` · ${p.files} files, +${p.additions} −${p.deletions}` : ""}</div>`; }
+      else pick = `<div class="small mut" style="margin-top:6px">${g.kind === "commit" ? `Commit ${esc(g.sha.slice(0, 10))} against its parent` : `${esc(g.head)} against ${esc(g.base)}`}</div>`;
+      under.innerHTML = `<div class="small"><b>${esc(g.slug)}</b>${g.description ? ` <span class="mut">· ${esc(g.description)}</span>` : ""}</div>
+        ${g.warning ? `<div class="small" style="color:var(--warn)">${esc(g.warning)}</div>` : ""}${g.prs_note ? `<div class="small mut">${esc(g.prs_note)}</div>` : ""}${pick}
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="deps" ${st.deps ? "checked" : ""}> Install the repo's Python packages so its tests can run (you'll see the size first)</label>`;
+      $$("input[name=pr]", under).forEach(r => r.onchange = () => target.pr = +r.value);
+      $("#deps").onchange = e => { st.deps = e.target.checked; LS.set("home", st); };
+    } catch (e) { target = null; under.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(detect, 450); });
+  q.addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(timer); target ? $("#go").click() : detect(); } });
+  q.addEventListener("focus", () => { if (/^demo #/.test(q.value)) q.select(); });
+  $$("[data-demo]").forEach(c => c.onclick = () => showDemo(+c.dataset.demo));
+  $("#more").onclick = () => {
+    const m = modal(`<div class="row"><h3>Demo PRs</h3><span class="sp"></span><button class="link" data-x>close</button></div><p class="small mut" style="margin:4px 0 12px">Small PRs with known answers: real bugs, clean changes and decoys.</p>
+      <div class="list">${SUITE.map(p => `<a href="javascript:void 0" data-n="${p.n}"><span class="sym mut">${p.n}</span><span><span class="t">${esc(p.title)}</span><span class="s"> · ${esc(p.repo)}</span></span><span class="k">${p.expected.length ? p.expected.length + " bug" + (p.expected.length > 1 ? "s" : "") : "clean"}</span></a>`).join("")}</div>`);
+    m.onclick = e => { const o = e.target.closest("[data-n]"); if (o) { showDemo(+o.dataset.n); m.remove(); } else if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
+  };
+  if (st.q) detect();
+  $("#go").onclick = async () => {
+    $("#err").textContent = "";
+    if (!target) { await detect(); if (!target) { $("#err").textContent = "Paste a GitHub link or a folder path, or pick a demo."; return; } }
+    st.scope = $("#o-scope").checked; st.gate = $("#o-gate").checked; st.retry = $("#o-retry").checked; LS.set("home", st);
+    const body = {engine: st.engine, gate: st.gate, retry: st.retry, scope_to_diff: st.scope};
+    if (target.type === "demo") Object.assign(body, {repo: target.p.path, base: target.p.base, head: target.p.head, title: `${target.p.repo}: ${target.p.title}`});
+    else if (target.type === "local") Object.assign(body, {repo: target.path, base: target.base, head: target.head, working: target.mode === "working"});
+    else {
+      body.url = target.url; if (target.pr) body.pr = target.pr;
+      if (st.deps) { const ok = await confirmDeps(target.url, target.pr || undefined); if (ok === null) return; body.install_deps = ok; }
+    }
+    $("#go").disabled = true;
+    try { const j = await api("/api/review", body); LS.set("activeJob", j.id); location.hash = "#live/" + j.id; }
+    catch (e) { $("#err").textContent = e.message; $("#go").disabled = false; }
+  };
+}
+function confirmDeps(url, pr) {  // true = install, false = run without, null = cancel
+  return new Promise(async resolve => {
+    const m = modal(`<div class="row"><span class="spin"></span><h3>Checking package sizes…</h3></div><p class="small mut" style="margin-top:8px">Working out every package the tests need, including hidden ones, and measuring them on PyPI. Nothing is installed yet.</p>`);
+    const box = m.firstElementChild, done = v => { m.remove(); resolve(v); };
+    const btns = `<div class="row" style="margin-top:18px"><button class="link" data-v="null">Cancel</button><span class="sp"></span><button class="btn" data-v="false">Run without</button>`;
+    let e;
+    try { e = await api("/api/deps/estimate", {url, pr}); }
+    catch (err) { box.innerHTML = `<h3>Couldn't check the packages</h3><div class="errbox">${esc(err.message)}</div>${btns}</div>`; }
+    if (e?.cached) { toast(`Already installed (${mb(e.disk_bytes)}), so there's nothing to download`); return done(true); }
+    if (e && !e.deps.filter(d => !d.startsWith("pytest")).length) { toast("No Python packages to install"); return done(true); }
+    if (e?.error) box.innerHTML = `<h3>pip couldn't resolve the packages</h3><pre class="raw">${esc(e.error)}</pre>${btns}</div>`;
+    else if (e) box.innerHTML = `<h3>Install ${e.packages.length} packages?</h3><p class="small mut">${esc(e.title)}</p>
+      <div class="facts"><div><b>${mb(e.download_bytes)}</b>download</div><div><b>${mb(e.disk_bytes)}</b>on disk (approx.)</div><div><b>$0</b>cost</div></div>
+      <p class="small mut" style="margin-top:12px">They go into an isolated folder (<code>data\\venvs</code>). Your Python isn't touched, they're reused next time, and you can delete the folder to free the space.${e.unknown.length ? ` Size unknown for: ${esc(e.unknown.join(", "))}.` : ""}</p>
+      <details style="margin-top:10px"><summary>All packages</summary><table style="margin-top:8px">${e.packages.map(p => `<tr><td>${esc(p.name)} <span class="mut small">${esc(p.version)}</span></td><td class="small mut">${p.requested ? "listed" : "pulled in"}</td><td style="text-align:right">${mb(p.bytes)}</td></tr>`).join("")}</table></details>
+      ${btns}<button class="btn primary" data-v="true">Install and run</button></div>`;
+    $$("[data-v]", m).forEach(b => b.onclick = () => done(JSON.parse(b.dataset.v)));
+  });
+}
+
+/* ---------- live: CI checklist ---------- */
+const STEPS = [
+  {k: "baseline", t: "Run the tests", agents: ["verifier"], stages: ["setup", "baseline"]},
+  {k: "scout", t: "Scan for known bug patterns", agents: ["scout"], stages: ["scout"]},
+  {k: "reviewer", t: "AI review of the change", agents: ["reviewer"], stages: ["reviewer"]},
+  {k: "fix", t: "Write fixes and re-test them", agents: ["patcher", "verifier"], stages: ["patcher", "verifier"]},
+  {k: "gate", t: "Decide what to report", agents: ["gate"], stages: ["gate", "done"]},
+];
+async function viewLive(jid) {
+  $("#view").innerHTML = `<div class="fade">
+    <div class="row"><div class="sp"><div class="small mut" id="lsub">connecting…</div><h1 id="ltitle" style="font-size:24px">Reviewing…</h1></div><button class="btn sm" id="stop">Stop</button></div>
+    <div class="prog"><i id="pbar" style="width:3%"></i></div>
+    <div class="checklist" id="ci">${STEPS.map(s => `<div class="ci wait" data-k="${s.k}"><span class="ic"></span><div><div class="t">${s.t}</div><div class="d"></div></div><span class="r"></span></div>`).join("")}</div>
+    <div id="aibox"></div>
+    <details style="margin-top:18px"><summary>Full log <span id="n"></span></summary><div class="log" id="log"></div></details>
+    <div id="after"></div></div>`;
+  $("#stop").onclick = async () => { await api(`/api/jobs/${jid}/cancel`, {}); toast("Stopping…"); };
+  let since = 0; const all = [], myHash = location.hash;
+  while (location.hash === myHash) {
+    let j;
+    try { j = await api(`/api/jobs/${jid}?since=${since}`); }
+    catch { $("#lsub").textContent = "This run is no longer on the server."; LS.set("activeJob", null); return; }
+    if (j.n_steps < since) { since = 0; all.length = 0; $("#log").innerHTML = ""; }
+    $("#ltitle").textContent = j.kind === "bench" ? "Benchmark" : (j.title || "Reviewing…");
+    $("#lsub").textContent = `${j.status === "running" ? "Running" : j.status[0].toUpperCase() + j.status.slice(1)} · ${fmtS(j.elapsed)}`;
+    for (const s of j.steps) {
+      all.push(s); const line = say(s); if (!line) continue;
+      $("#log").insertAdjacentHTML("beforeend", `<div><span class="w">${NAMES[who(s)]}</span><span class="${s.ok === false ? "bad" : ""}">${esc(line)}</span><span class="ms">${s.ms ? (s.ms >= 1000 ? (s.ms / 1000).toFixed(1) + "s" : s.ms + "ms") : ""}</span></div>`);
+    }
+    since = j.n_steps; $("#n").textContent = `(${since})`;
+    const curIdx = STEPS.findIndex(s => s.stages.includes(j.stage));
+    const finished = j.status !== "running" && j.status !== "queued";
+    STEPS.forEach((s, i) => {
+      const el = $(`.ci[data-k=${s.k}]`), mine = all.filter(x => s.agents.includes(who(x)) && say(x));
+      let state = j.status === "done" || i < curIdx ? "ok" : i === curIdx && !finished ? "run" : "wait";
+      if (finished && j.status !== "done" && i === curIdx) state = "fail";
+      el.className = "ci " + state;
+      el.querySelector(".ic").innerHTML = state === "run" ? `<span class="spin"></span>` : state === "ok" ? "✓" : state === "fail" ? "✕" : "";
+      let d = mine.length ? say(mine[mine.length - 1]) : "";
+      if (s.k === "baseline") { const t = [...all].reverse().find(x => x.kind === "tool" && x.name === "run_tests" && x.stage === "baseline"); if (t) d = say(t); }
+      if (s.k === "scout" || s.k === "reviewer") { const f = mine.filter(x => x.kind === "finding").length; el.querySelector(".r").textContent = f ? `${f} found` : ""; }
+      if (s.k === "fix") { const v = all.filter(x => x.kind === "verdict" && x.name === "VERIFIED").length, rj = all.filter(x => x.kind === "verdict" && x.name === "REJECTED").length; el.querySelector(".r").textContent = v || rj ? `${v} proven · ${rj} rejected` : ""; }
+      if (state === "run" && j.live?.agent && s.agents.includes(j.live.agent)) d = j.live.phase === "reading prompt" ? "Gemma is reading the code…" : "Gemma is writing…";
+      el.querySelector(".d").textContent = state === "wait" ? "" : d;
+    });
+    $("#pbar").style.width = (j.status === "done" ? 100 : Math.max(3, ((Math.max(0, curIdx) + 0.5) / STEPS.length) * 100)) + "%";
+    const L = j.live;
+    $("#aibox").innerHTML = L && L.agent ? `<div class="ai"><div class="top"><span class="tag ai">${esc(L.model)}</span>${esc(NAMES[L.agent] || L.agent)} · ${esc(L.task)}<span class="sp"></span>${fmtS(L.elapsed)} · ${L.tokens} tokens</div>
+      <pre>${L.phase === "reading prompt" ? `<span class="th">Reading about ${fmtN(L.est_prompt)} tokens${L.tools ? ". Tool calls arrive all at once when ready." : "."}</span>\n<div class="bar"><i style="width:${Math.min(96, L.elapsed / Math.max(8, L.est_prompt / 70 + (L.tools ? 20 : 0)) * 100)}%"></i></div>` : ""}${L.thinking ? `<span class="th">${esc(L.thinking.slice(-1200))}</span>\n` : ""}${esc(L.text.slice(-2000))}<span class="cur"></span></pre></div>` : "";
+    if (finished) {
+      LS.set("activeJob", null); $("#stop").remove(); $("#aibox").innerHTML = "";
+      if (j.status === "error") $("#after").innerHTML = `<div class="errbox"><b>Failed:</b> ${esc(j.error)}</div>`;
+      else if (j.status === "cancelled") $("#after").innerHTML = `<div class="note">Stopped.</div>`;
+      else if (j.kind === "review") setTimeout(() => location.hash = "#run/" + j.result, 600);
+      else $("#after").innerHTML = `<div class="box" style="margin-top:18px"><b>Benchmark finished.</b> <a href="#bench">See results →</a><pre class="raw">${esc(j.log.filter(l => l.includes("task success")).join("\n"))}</pre></div>`;
+      refreshConfig(); break;
+    }
+    await new Promise(r => setTimeout(r, 650));
+  }
+}
+
+/* ---------- result ---------- */
+async function viewRun(id) {
+  const r = await api("/api/runs/" + id);
+  const e = r.evaluation, m = e.metrics, L = r.llm;
+  const posted = r.findings.filter(f => f.status === "posted"), held = r.findings.filter(f => f.status === "held"), dropped = r.findings.filter(f => f.status === "dropped");
+  const proven = posted.filter(f => f.patch?.verdict === "VERIFIED").length;
+  const eng = ENGINES[r.options.engine] || r.options.engine;
+  const [icon, bg, fg, head, sub] = posted.length
+    ? ["✕", "var(--badbg)", "var(--bad)", `${posted.length} bug${posted.length > 1 ? "s" : ""} found${proven ? `, ${proven} fix${proven > 1 ? "es" : ""} proven by tests` : ""}`, held.length ? `${held.length} more suspicion${held.length > 1 ? "s" : ""} held back: nothing proves ${held.length > 1 ? "them" : "it"}.` : "Fixes below are ready to paste into the PR."]
+    : held.length ? ["?", "var(--warnbg)", "var(--warn)", "No proven bugs", `${held.length} suspicion${held.length > 1 ? "s" : ""} held for you to check. The agents couldn't prove ${held.length > 1 ? "them" : "it"} with a test.`]
+    : ["✓", "var(--okbg)", "var(--ok)", "Looks good", r.baseline.ran ? `No issues found. All ${r.baseline.passed} tests pass.` : "No issues found."];
+  $("#view").innerHTML = `<div class="fade">
+    <div class="small mut row" style="margin-bottom:18px"><a href="#history" style="text-decoration:none">← History</a><span>·</span><span>${esc(r.created)}</span>${engineTag(eng, r.options.model || r.options.local_model)}${r.meta?.url ? `<a href="${esc(r.meta.url)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</div>
+    <div class="verdict"><div class="v" style="background:${bg};color:${fg}">${icon}</div><div><div class="small mut">${esc(r.title)}</div><h1>${head}</h1><div class="mut" style="margin-top:4px">${sub}</div></div></div>
+    <div class="facts">
+      <div><b>${r.baseline.ran ? `${r.baseline.passed} / ${r.baseline.passed + r.baseline.failed}` : "–"}</b>tests passing before</div>
+      <div><b>${m.patch_attempts}</b>fixes tried</div>
+      <div><b>${m.verified + m.safe}</b>survived testing</div>
+      <div><b>${fmtS(r.seconds)}</b>time</div>
+      <div><b>$0</b>cost</div>
+    </div>
+    ${r.baseline.missing_modules?.length ? `<div class="note">Skipped ${r.baseline.unrunnable?.length || 0} test file(s) that need packages you don't have (${r.baseline.missing_modules.map(esc).join(", ")}). Tick "Install the repo's Python packages" to include them.</div>` : ""}
+    ${r.unexplained?.length ? `<div class="note">${r.unexplained.length} failing test(s) that no finding explains: ${r.unexplained.map(t => `<code>${esc(t.id)}</code>`).join(", ")}</div>` : ""}
+    <h2>Findings</h2>
+    ${posted.concat(held).map(findingHtml).join("") || `<p class="mut">Nothing to report.</p>`}
+    ${dropped.length ? `<details style="margin-top:4px"><summary>${dropped.length} hallucinated claim${dropped.length > 1 ? "s" : ""} discarded</summary><div style="margin-top:12px">${dropped.map(findingHtml).join("")}</div></details>` : ""}
+    <div class="more">
+      <details><summary>PR comment (markdown)</summary><div><button class="btn sm" id="copy">Copy</button><pre class="raw">${esc(r.review_markdown)}</pre></div></details>
+      <details><summary>Every step (${r.trajectory.length})</summary><div><div class="log" style="max-height:none">${r.trajectory.map(s => { const l = say(s); return l ? `<div><span class="w">${NAMES[who(s)]}</span><span class="${s.ok === false ? "bad" : ""}">${esc(l)}</span><span class="ms">${s.score != null ? "score " + s.score : ""}</span></div>` : ""; }).join("")}</div></div></details>
+      <details><summary>Quality score: ${e.score == null ? "–" : e.score.toFixed(2)}</summary><div>
+        <table><tr><th>Agent</th><th>Score</th></tr>${Object.entries(e.by_agent).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v?.toFixed(2)}</td></tr>`).join("")}</table>
+        <p class="small mut" style="margin-top:10px">${e.failures.length ? "Problems: " + e.failures.map(x => `<span class="tag bad">${esc(x.mode.replace(/_/g, " "))}</span>`).join(" ") : "No problems in this run."}</p>
+        ${L ? `<p class="small mut" style="margin-top:6px">${esc(L.model)}: ${L.calls} calls, read ${fmtN(L.prompt_tokens)} tokens, wrote ${fmtN(L.out_tokens)}, ${L.seconds}s.</p>` : ""}</div></details>
+      <details><summary>The change</summary><div>${diffHtml(r.diff) || "<p class='mut'>No diff.</p>"}</div></details>
+    </div></div>`;
+  $("#copy").onclick = () => navigator.clipboard.writeText(r.review_markdown).then(() => toast("Copied"));
+  $$("[data-fb]").forEach(b => b.onclick = async () => {
+    const [fid, dec] = b.dataset.fb.split("|"), f = r.findings.find(x => x.id === fid), decision = f.feedback === dec ? null : dec;
+    const s = await api("/api/feedback", {run_id: r.id, finding_id: fid, decision, rule: f.rule}); f.feedback = decision;
+    b.parentElement.querySelectorAll("[data-fb]").forEach(x => x.classList.toggle("primary", x.dataset.fb === `${fid}|${decision}`));
+    toast(`Thanks. Agreement so far: ${pct(s.acceptance_rate)}`);
+  });
+}
+function findingHtml(f) {
+  const p = f.patch, att = f.attempts || [];
+  const [cls, label] = f.status === "posted" ? (p?.verdict === "VERIFIED" ? ["ok", "Proven by a test"] : p ? ["info", "Safe fix"] : ["bad", "Comment"]) : f.status === "held" ? ["warn", "Held: not proven"] : ["", "Discarded"];
+  const ai = /^(gemma|qwen|local)/.test(String(f.source));
+  return `<div class="finding s-${cls || "none"}">
+    <div class="row"><span class="tag ${cls}">${label}</span><span class="tag ${ai ? "ai" : ""}">${ai ? `found by ${aiName(f.source)}` : "found by a rule"}</span><span class="tag">${esc(f.severity)}</span><span class="sp"></span>
+      ${f.status !== "dropped" ? `<button class="btn sm ${f.feedback === "accept" ? "primary" : ""}" data-fb="${f.id}|accept" title="Agree">👍</button><button class="btn sm ${f.feedback === "reject" ? "primary" : ""}" data-fb="${f.id}|reject" title="Disagree">👎</button>` : ""}</div>
+    <h3 style="margin-top:10px">${esc(f.title)}</h3>
+    <div class="where">${esc(f.file)}:${f.line}${f.func ? ` · ${esc(f.func)}()` : ""}</div>
+    <p>${esc(f.explanation)}</p>
+    ${p ? diffHtml(p.diff) : f.quote ? `<pre class="raw">${esc(f.quote)}</pre>` : ""}
+    <div class="why">${esc(f.decision)}${p?.rationale ? ` · ${esc(p.rationale)}` : ""}</div>
+    ${att.length && (att.length > 1 || !p) ? `<details style="margin-top:10px"><summary>${att.length} fix attempt${att.length > 1 ? "s" : ""}</summary>${att.map(a => `<div style="margin-top:12px"><div class="row small"><span class="tag ${a.verdict === "VERIFIED" ? "ok" : a.verdict === "SAFE" ? "info" : a.verdict === "REJECTED" ? "bad" : "warn"}">${esc(a.verdict.toLowerCase())}</span><b>Attempt ${a.attempt}</b><span class="mut">${AI_BY[a.by] || "rule recipe"}</span></div>
+      <div class="checks">${Object.entries(a.checks || {}).map(([k, v]) => `<span class="tag ${v === true ? "ok" : v === false ? "bad" : ""}">${v === true ? "✓" : v === false ? "✕" : "–"} ${k.replace(/_/g, " ")}</span>`).join("")}</div><div class="small mut">${esc(a.why)}</div>${diffHtml(a.diff)}</div>`).join("")}</details>` : ""}
+  </div>`;
+}
+
+/* ---------- history ---------- */
+async function viewHistory() {
+  const runs = await api("/api/runs"), showBench = LS.get("showBench", false), list = runs.filter(r => showBench || !r.bench);
+  const sym = r => (r.metrics.posted ?? 0) ? `<span style="color:var(--bad)">✕</span>` : (r.metrics.held ?? 0) ? `<span style="color:var(--warn)">?</span>` : `<span style="color:var(--ok)">✓</span>`;
+  $("#view").innerHTML = `<div class="fade"><div class="row"><h1 class="sp">History</h1><label class="check"><input type="checkbox" id="sb" ${showBench ? "checked" : ""}> benchmark runs</label></div>
+    <div class="list" style="margin-top:20px">${list.map(r => `<a href="#run/${r.id}"><span class="sym">${sym(r)}</span><span style="min-width:0"><div class="t">${esc(r.title)}</div><div class="s">${r.metrics.posted ?? 0} bug${(r.metrics.posted ?? 0) === 1 ? "" : "s"} · ${r.metrics.held ?? 0} held · ${fmtS(r.seconds)} · ${r.engine === "gemma" ? esc(r.model || "gemma") : "rules"}${r.bench ? " · bench" : ""}</div></span><span class="k">${esc(r.created.slice(5, 16))}</span></a>`).join("")
+      || `<div class="li"><span></span><span class="mut">No reviews yet. <a href="#home">Start one →</a></span></div>`}</div></div>`;
+  $("#sb").onchange = e => { LS.set("showBench", e.target.checked); viewHistory(); };
+}
+
+/* ---------- benchmark ---------- */
+async function viewBench() {
+  const d = await api("/api/bench"), ready = CFG?.ollama?.ready;
+  const latest = {};
+  for (const x of d.results) { const eng = ENGINES[x.engine] || x.engine; x.options = {...x.options, model: x.options?.model || (x.engine === "qwen" ? "qwen" : "")}; const k = x.config + "|" + eng + "|" + x.options.model; if (!latest[k]) latest[k] = {...x, eng}; }
+  const rows = Object.values(latest), best = rows.filter(x => x.config === "full").sort((a, b) => b.summary.task_success - a.summary.task_success)[0];
+  const DESC = {full: "everything on", "no-retry": "no retries", "no-gate": "no testing of fixes", "no-scope": "flags old lines too", baseline: "all safeguards off"};
+  $("#view").innerHTML = `<div class="fade"><h1>Benchmark</h1><p class="mut" style="margin-top:6px">${d.suite.length} PRs with known answers (${d.suite.reduce((a, p) => a + p.expected.length, 0)} planted bugs). Turn safeguards off to see what each one does.</p>
+    ${best ? `<div class="facts"><div><b>${pct(best.summary.task_success)}</b>PRs handled perfectly</div><div><b>${best.summary.found}/${best.summary.bugs}</b>bugs found</div><div><b>${best.summary.false_positives}</b>false alarms</div><div><b>${fmtS(best.seconds)}</b>best full run (${best.eng})</div></div>` : ""}
+    <div class="row" style="margin-top:22px">
+      <select class="in" id="bc">${["full", "no-retry", "no-gate", "no-scope", "baseline", "all"].map(c => `<option value="${c}">${c}${DESC[c] ? " (" + DESC[c] + ")" : " (all 5)"}</option>`).join("")}</select>
+      <select class="in" id="be"><option value="gemma" ${ready ? "" : "disabled"}>Gemma + rules · ~1 min</option><option value="rules" ${ready ? "" : "selected"}>Rules only · ~45 s</option></select>
+      <select class="in" id="bo"><option value="">all 14 PRs</option><option value="12">PR #12 only</option><option value="1,3,12,14">4 PRs</option></select>
+      <button class="btn primary" id="brun">Run</button></div><div class="err" id="berr"></div>
+    <h2>Latest results</h2>
+    <div class="list" style="overflow:auto"><table><tr><th>Setup</th><th>Engine</th><th>Perfect</th><th>Found</th><th>False alarms</th><th>Time</th></tr>
+    ${rows.map(x => { const s = x.summary; return `<tr class="click" data-id="${x.id}"><td>${esc(x.config)} <span class="small mut">${DESC[x.config] || ""}</span></td><td>${engineTag(x.eng, x.options?.model)}</td><td><b>${pct(s.task_success)}</b></td><td>${s.found}/${s.bugs}</td><td style="color:${s.false_positives ? "var(--bad)" : "inherit"}">${s.false_positives}</td><td class="mut">${fmtS(x.seconds)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="mut">No results yet.</td></tr>`}</table></div>
+    <div id="bdetail"></div></div>`;
+  $("#brun").onclick = async () => {
+    const only = $("#bo").value ? $("#bo").value.split(",").map(Number) : null;
+    try { const j = await api("/api/bench", {config: $("#bc").value, engine: $("#be").value, only}); LS.set("activeJob", j.id); location.hash = "#live/" + j.id; }
+    catch (e) { $("#berr").textContent = e.message; }
+  };
+  $$("tr[data-id]").forEach(tr => tr.onclick = () => {
+    const x = d.results.find(r => r.id === tr.dataset.id);
+    $("#bdetail").innerHTML = `<h2>${esc(x.config)} · ${esc(x.engine)} · ${esc(x.created)}</h2><div class="list">${x.rows.map(r => `<a href="#run/${r.run_id}"><span class="sym" style="color:${r.success ? "var(--ok)" : "var(--bad)"}">${r.success ? "✓" : "✕"}</span><span style="min-width:0"><div class="t">#${r.n} ${esc(r.title)}</div><div class="s">found ${r.found}/${r.expected} · fixed ${r.fixed}${r.false_positives ? ` · ${r.false_positives} false alarm(s)` : ""}${r.missed.length ? " · missed " + esc(r.missed.join(", ")) : ""}</div></span><span class="k">${esc(r.repo)}</span></a>`).join("")}</div>`;
+    $("#bdetail").scrollIntoView({behavior: "smooth"});
+  });
+}
+
+/* ---------- settings ---------- */
+async function viewSettings() {
+  await refreshConfig();
+  const o = CFG.ollama, s = o.settings;
+  $("#view").innerHTML = `<div class="fade"><h1>Gemma model</h1>
+    <p class="mut" style="margin-top:6px"><span class="dot ${o.ready ? (o.loaded ? "ok" : "warn") : "bad"}" style="display:inline-block;margin-right:6px"></span>${esc(o.model || "No model")} · ${o.loaded ? "loaded" : o.ready ? "loads on first use" : "no Gemma model: run ollama pull gemma4:26b-nvfp4"} · Ollama at <code>${esc(o.host)}</code></p>
+    <div class="box" style="margin-top:22px">
+      <label class="field"><span>Model</span><select class="in" id="s-model" style="width:100%"><option value="">Automatic (gemma4:26b-nvfp4 if installed)</option>${o.models.map(m => `<option value="${esc(m.name)}" ${m.name === s.model ? "selected" : ""}>${esc(m.name)} · ${esc(m.params)} · ${m.size_gb} GB</option>`).join("")}</select><small>Gemma models installed in Ollama. Used by the Reviewer and Patcher. Bigger is sharper but slower and needs more memory.</small></label>
+      <label class="check" style="margin-bottom:16px"><input type="checkbox" id="s-think" ${s.think ? "checked" : ""}> Thinking mode <span class="small">(smarter, slower)</span></label>
+      <details><summary>Advanced</summary><div class="row" style="margin-top:12px;align-items:flex-start">
+        <label class="field"><span>Temperature</span><input class="in" id="s-temp" type="number" step="0.05" min="0" max="1" value="${s.temperature}" style="width:110px"></label>
+        <label class="field"><span>Context</span><input class="in" id="s-ctx" type="number" step="1024" min="2048" max="32768" value="${s.num_ctx}" style="width:110px"></label>
+        <label class="field"><span>Max turns</span><input class="in" id="s-turns" type="number" min="2" max="12" value="${s.max_turns}" style="width:90px"></label>
+        <label class="field"><span>Keep loaded</span><input class="in" id="s-keep" value="${esc(s.keep_alive)}" style="width:90px"></label></div></details>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="save">Save</button><button class="btn" id="warm">Load model now</button><span class="small mut" id="smsg"></span></div>
+    </div>
+    <h2>About this setup</h2>
+    <div class="list">
+      <div class="li"><span class="sym">$</span><div><div class="t">Free</div><div class="s">No API keys, accounts or bills.</div></div></div>
+      <div class="li"><span class="sym">⌂</span><div><div class="t">Private</div><div class="s">Gemma runs in Ollama on this computer. Only GitHub clones touch the internet, and they are anonymous.</div></div></div>
+      <div class="li"><span class="sym">👍</span><div><div class="t">${CFG.stats.acceptance_rate == null ? "No votes yet" : `You agree ${pct(CFG.stats.acceptance_rate)} of the time`}</div><div class="s">${CFG.stats.accepted} agree · ${CFG.stats.rejected} disagree</div></div></div>
+    </div>
+    </div>`;
+  $("#save").onclick = async () => { await api("/api/settings", {model: $("#s-model").value, think: $("#s-think").checked, temperature: +$("#s-temp").value, num_ctx: +$("#s-ctx").value, max_turns: +$("#s-turns").value, keep_alive: $("#s-keep").value}); $("#smsg").textContent = "Saved"; refreshConfig(); };
+  $("#warm").onclick = async e => { e.target.disabled = true; $("#smsg").textContent = "Loading…"; const r = await api("/api/warmup", {}); $("#smsg").textContent = r.ok ? `Loaded in ${r.seconds}s` : r.error; e.target.disabled = false; refreshConfig(); };
+}
+
+async function route() {
+  const [p, arg] = (location.hash.slice(1) || "home").split("/");
+  $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === p || (p === "run" && a.dataset.p === "history") || (p === "live" && a.dataset.p === "home")));
+  window.scrollTo(0, 0);
+  try {
+    if (p === "live") await viewLive(arg);
+    else if (p === "history" || p === "runs") await viewHistory();
+    else if (p === "run") await viewRun(arg);
+    else if (p === "bench") await viewBench();
+    else if (p === "settings") await viewSettings();
+    else await viewHome();
+  } catch (e) { $("#view").innerHTML = `<div class="errbox">${esc(e.message)}</div>`; }
+}
+window.addEventListener("hashchange", route);
+refreshConfig().then(route);
+setInterval(refreshConfig, 15000);
+</script>
+</body>
+</html>

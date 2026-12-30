@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR Review Agents</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a3d2f'/%3E%3Crect x='4' y='10' width='24' height='12' rx='6' fill='%2322a874'/%3E%3Ccircle cx='22' cy='16' r='4.4' fill='%23fff'/%3E%3C/svg%3E">
+<script>try{const t=JSON.parse(localStorage.getItem("pra4:theme"));if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top"><div>
+  <a class="logo" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0a3d2f"/><rect x="4" y="10" width="24" height="12" rx="6" fill="#22a874"/><circle cx="22" cy="16" r="4.4" fill="#fff"/></svg>PR Review Agents</a>
+  <nav id="nav" aria-label="Main"><a href="#home">Review</a><a href="#history">History</a><a href="#bench">Benchmark</a><a href="#settings">Model</a></nav>
+  <span class="sp"></span>
+  <a class="status" id="status" href="#settings"><span class="dot"></span><span class="lbl">Connecting…</span></a>
+  <button class="icon" id="find" aria-label="Search reviews and pages">Search <kbd>⌘K</kbd></button>
+  <button class="icon" id="theme" aria-label="Switch light or dark">◐</button>
+</div></header>
+<main id="view"></main>
+<footer>Runs on this computer through Ollama. No API keys, no cost.</footer>
+<div class="toast" id="toast" role="status"></div>
+<div class="tip" id="tip" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

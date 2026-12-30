@@ -1,0 +1,3 @@
+pytest>=8          # the verifier runs target repos' test suites
+# Nothing else. The app is pure Python stdlib; the model runs in Ollama (https://ollama.com):
+#   ollama pull gemma4:26b-nvfp4
