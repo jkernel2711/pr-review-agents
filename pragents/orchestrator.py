@@ -15,7 +15,7 @@ DATA = ROOT / "data"
 RUNS = DATA / "runs"
 
 # old names, still found in saved runs
-ENGINE_ALIASES = {"heuristic": "rules", "local": "gemma", "claude": "gemma", "qwen": "gemma"}
+ENGINE_ALIASES = {"heuristic": "rules", "local": "gemma", "llm": "gemma", "qwen": "gemma"}
 DEFAULTS = dict(engine="gemma", scope_to_diff=True, gate=True, retry=True, post_threshold=0.8)
 OK_VERDICTS = ("VERIFIED", "SAFE", "UNCHECKED")
 
